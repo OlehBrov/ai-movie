@@ -13,6 +13,13 @@
   --line: #e4e4e7;
   --foreground: #141414;
   --muted: #4c4c4c;
+
+  /* The hero is pulled up by this height to lie under the header. */
+  --header-height: 11rem;
+
+  @media (width >= 80rem) {
+    --header-height: 8rem;
+  }
 }
 
 .dark {

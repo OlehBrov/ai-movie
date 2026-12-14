@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { MobileMenu } from "./MobileMenu";
 import { NavLinks } from "./NavLinks";
-import { SearchButton } from "./SearchButton";
+import { SearchForm } from "./SearchForm";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Header() {
   return (
     <header className="relative z-20">
-      <div className="page-container flex h-24 items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      <div className="page-container flex h-(--header-height) flex-wrap content-center items-center justify-between gap-x-4 gap-y-3 xl:grid xl:grid-cols-[1fr_auto_1fr]">
         <Link
           href="/"
           className="flex items-center gap-2 justify-self-start text-xl font-bold"
@@ -29,10 +29,13 @@ export function Header() {
           />
         </nav>
 
-        <div className="flex items-center gap-1 justify-self-end">
-          <SearchButton />
-          <ThemeToggle />
-          <MobileMenu />
+        {/* On narrow screens the search takes its own row under the logo. */}
+        <div className="contents xl:flex xl:items-start xl:justify-end xl:gap-3">
+          <SearchForm className="order-last w-full xl:order-none xl:max-w-sm" />
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <MobileMenu />
+          </div>
         </div>
       </div>
     </header>

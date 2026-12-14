@@ -69,7 +69,7 @@ function WallSkeleton() {
 export function Hero() {
   return (
     // Pulled up so that the header lies over the posters.
-    <section className="-mt-24">
+    <section className="-mt-(--header-height)">
       <div
         aria-hidden
         className="relative h-104 overflow-hidden px-3 pt-3 md:h-136 lg:h-160"

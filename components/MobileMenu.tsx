@@ -24,7 +24,7 @@ export function MobileMenu() {
       {open && (
         <nav
           aria-label="Mobile"
-          className="absolute inset-x-4 top-22 flex flex-col gap-1 rounded-xl border border-line bg-surface p-3 shadow-xl"
+          className="absolute inset-x-4 top-18 z-10 flex flex-col gap-1 rounded-xl border border-line bg-surface p-3 shadow-xl"
         >
           <NavLinks
             onNavigate={() => setOpen(false)}
