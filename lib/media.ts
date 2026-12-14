@@ -61,6 +61,114 @@ export type AdvancedResults = {
   unknownPeople: string[];
 };
 
+export type CatalogList =
+  | "newest"
+  | "now_playing"
+  | "upcoming"
+  | "airing_today"
+  | "on_the_air"
+  | "popular"
+  | "top_rated";
+
+export const CATALOG_LISTS: Record<
+  MediaType,
+  Partial<Record<CatalogList, string>>
+> = {
+  movie: {
+    newest: "Newest",
+    now_playing: "Now Playing",
+    upcoming: "Upcoming",
+    popular: "Popular",
+    top_rated: "Top Rated",
+  },
+  tv: {
+    newest: "Newest",
+    airing_today: "Airing Today",
+    on_the_air: "On The Air",
+    popular: "Popular",
+    top_rated: "Top Rated",
+  },
+};
+
+const COMMON_SORTS = {
+  "date.desc": "Newest first",
+  "date.asc": "Oldest first",
+  "popularity.desc": "Most popular",
+  "popularity.asc": "Least popular",
+  "rating.desc": "Highest rated",
+  "rating.asc": "Lowest rated",
+  "votes.desc": "Most votes",
+  "votes.asc": "Fewest votes",
+  "title.asc": "Title A–Z",
+  "title.desc": "Title Z–A",
+};
+
+const MOVIE_SORTS = {
+  ...COMMON_SORTS,
+  // No "Lowest revenue": TMDB stores an unknown revenue as 0 and cannot
+  // filter it out, so only such movies would be shown.
+  "revenue.desc": "Highest revenue",
+};
+
+export type CatalogSort = keyof typeof MOVIE_SORTS;
+
+export const CATALOG_SORTS: Record<
+  MediaType,
+  Partial<Record<CatalogSort, string>>
+> = { movie: MOVIE_SORTS, tv: COMMON_SORTS };
+
+/** The numbers are not in the TMDB docs, they were checked on real shows. */
+export const TV_STATUSES: Record<string, string> = {
+  0: "Returning Series",
+  1: "Planned",
+  2: "In Production",
+  3: "Ended",
+  4: "Canceled",
+  5: "Pilot",
+};
+
+export const TV_FORMATS: Record<string, string> = {
+  0: "Documentary",
+  1: "News",
+  2: "Miniseries",
+  3: "Reality",
+  4: "Scripted",
+  5: "Talk Show",
+  6: "Video",
+};
+
+/** Without it one vote of 10 is enough to be the highest rated title. */
+export const MIN_VOTES_TO_RANK = "10";
+
+/** Choices for the smallest number of votes. */
+export const VOTE_COUNTS = ["10", "50", "100", "500", "1000", "5000", "10000"];
+
+export type CatalogFilters = {
+  genres: string[];
+  from: string;
+  to: string;
+  rating: string;
+  votes: string;
+  language: string;
+  minRuntime: string;
+  maxRuntime: string;
+  /** Only for movies. */
+  certification: string;
+  /** Only for TV shows. */
+  status: string;
+  /** Only for TV shows. */
+  format: string;
+};
+
+export type Catalog = CatalogFilters & {
+  type: MediaType;
+  list: CatalogList;
+  sort: CatalogSort;
+  page: number;
+};
+
+export type Language = { code: string; name: string };
+
 type ImageSize = "w185" | "w342" | "w500" | "w1280";
 
 /** TMDB rejects longer search queries. */
@@ -68,6 +176,9 @@ export const MAX_QUERY_LENGTH = 500;
 
 export const MIN_YEAR = 1870;
 export const MAX_YEAR = 2100;
+
+/** In minutes. */
+export const MAX_RUNTIME = 1000;
 
 /** TMDB rejects higher page numbers, even when it reports more pages. */
 export const MAX_PAGE = 500;

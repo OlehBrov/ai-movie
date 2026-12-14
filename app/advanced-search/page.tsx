@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AdvancedSearchForm } from "@/components/AdvancedSearchForm";
 import { MediaGrid } from "@/components/MediaGrid";
 import { Pagination } from "@/components/Pagination";
+import { SectionError } from "@/components/SectionError";
 import { GridSkeleton } from "@/components/Skeletons";
 import type { AdvancedSearch, Genre, MediaType } from "@/lib/media";
 import {
@@ -18,8 +20,23 @@ type SearchParams = Promise<RawSearchParams>;
 export const metadata: Metadata = { title: "Advanced search" };
 
 async function Results({ search }: { search: AdvancedSearch }) {
+  await connection();
+
+  // Caught here, because app/error.tsx would replace the whole page and stay
+  // until the pathname changes.
+  let results;
+  try {
+    results = await advancedSearch(search);
+  } catch (error) {
+    console.error(error);
+    return (
+      <SectionError>
+        Could not load the results. Please refresh the page later.
+      </SectionError>
+    );
+  }
   const { items, page, totalPages, total, actor, director, unknownPeople } =
-    await advancedSearch(search);
+    results;
 
   if (unknownPeople.length > 0) {
     return (

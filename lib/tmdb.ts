@@ -3,14 +3,20 @@ import { cacheLife } from "next/cache";
 import {
   type AdvancedResults,
   type AdvancedSearch,
+  type Catalog,
+  type CatalogList,
+  type CatalogSort,
   type Genre,
+  type Language,
   MAX_PAGE,
   type MediaDetails,
   type MediaItem,
   type MediaType,
+  MIN_VOTES_TO_RANK,
   type Person,
   type TopMovie,
 } from "./media";
+import { needsMinVotes } from "./search-params";
 
 type RawMedia = {
   id: number;
@@ -429,6 +435,142 @@ export async function advancedSearch(
     ? await directedMovies(director, actor, search)
     : await discover(actor, search);
   return { ...results, actor, director, unknownPeople };
+}
+
+const isoDay = (date: Date) => date.toISOString().slice(0, 10);
+
+function dayFromToday({ days = 0, months = 0 }) {
+  const date = new Date();
+  const day = date.getUTCDate();
+  date.setUTCMonth(date.getUTCMonth() + months);
+  // February 31 becomes March 3, so go back to the last day of February.
+  if (date.getUTCDate() !== day) date.setUTCDate(0);
+  date.setUTCDate(date.getUTCDate() + days);
+  return isoDay(date);
+}
+
+/** TMDB chooses these dates itself, so they come from its own list. */
+async function theatricalDates(list: "now_playing" | "upcoming") {
+  const data = await tmdb<{ dates: { minimum: string; maximum: string } }>(
+    `/movie/${list}`,
+  );
+  if (!data) throw new Error(`TMDB /movie/${list} was not found`);
+  return {
+    with_release_type: "2|3",
+    "release_date.gte": data.dates.minimum,
+    "release_date.lte": data.dates.maximum,
+  };
+}
+
+/** The lists of TMDB accept no filters, but each one is a discover request. */
+async function listParams(
+  list: CatalogList,
+): Promise<Record<string, string>> {
+  switch (list) {
+    case "now_playing":
+    case "upcoming":
+      return theatricalDates(list);
+    case "airing_today":
+      return { "air_date.gte": dayFromToday({}), "air_date.lte": dayFromToday({}) };
+    case "on_the_air":
+      return {
+        "air_date.gte": dayFromToday({}),
+        "air_date.lte": dayFromToday({ days: 7 }),
+      };
+    default:
+      return {};
+  }
+}
+
+/** First release or first air dates. */
+function catalogDates({ list, sort, from, to }: Catalog) {
+  const first = from && `${from}-01-01`;
+  const last = to && `${to}-12-31`;
+  const today = dayFromToday({});
+  if (list !== "newest") {
+    // Otherwise "Newest first" starts with titles announced for years ahead.
+    // Future years are shown only to those who choose them.
+    const released =
+      (list === "popular" || list === "top_rated") &&
+      sort === "date.desc" &&
+      !to &&
+      first <= today;
+    return { first, last: released ? today : last };
+  }
+  return {
+    // Chosen years replace the window of three months.
+    first: from || to ? first : dayFromToday({ months: -3 }),
+    last: last && last < today ? last : today,
+  };
+}
+
+function catalogVotes(catalog: Catalog) {
+  const { type, list, votes } = catalog;
+  if (needsMinVotes(catalog)) return MIN_VOTES_TO_RANK;
+  if (list !== "top_rated") return votes;
+  // The docs say 200 for movies, but only 300 gives the same list as
+  // /movie/top_rated.
+  return String(Math.max(type === "movie" ? 300 : 200, Number(votes)));
+}
+
+function sortParam(type: MediaType, sort: CatalogSort) {
+  const [field, direction] = sort.split(".");
+  const names: Record<string, string> = {
+    date: type === "movie" ? "primary_release_date" : "first_air_date",
+    rating: "vote_average",
+    votes: "vote_count",
+    title: type === "movie" ? "title" : "name",
+  };
+  return `${names[field] ?? field}.${direction}`;
+}
+
+/** Uses the current date, so call it only after connection(). */
+export async function getCatalog(catalog: Catalog): Promise<ResultPage> {
+  const { type, genres, rating, language, minRuntime, maxRuntime } = catalog;
+  const { certification, status, format } = catalog;
+  const date = type === "movie" ? "primary_release_date" : "first_air_date";
+  const { first, last } = catalogDates(catalog);
+  const votes = catalogVotes(catalog);
+  return tmdbPage(`/discover/${type}`, type, catalog.page, {
+    ...(await listParams(catalog.list)),
+    sort_by: sortParam(type, catalog.sort),
+    ...(first && { [`${date}.gte`]: first }),
+    ...(last && { [`${date}.lte`]: last }),
+    ...(genres.length > 0 && { with_genres: genres.join(",") }),
+    ...(rating && { "vote_average.gte": rating }),
+    ...(votes && { "vote_count.gte": votes }),
+    ...(language && { with_original_language: language }),
+    // An unknown runtime is 0, so "up to" alone would let it through.
+    ...((minRuntime || maxRuntime) && {
+      "with_runtime.gte": minRuntime || "1",
+    }),
+    ...(maxRuntime && { "with_runtime.lte": maxRuntime }),
+    ...(certification && { certification, certification_country: "US" }),
+    ...(status && { with_status: status }),
+    ...(format && { with_type: format }),
+  });
+}
+
+export async function getLanguages(): Promise<Language[]> {
+  const data = await tmdb<{ iso_639_1: string; english_name: string }[]>(
+    "/configuration/languages",
+  );
+  return (data ?? [])
+    .map(({ iso_639_1, english_name }) => ({
+      code: iso_639_1,
+      name: english_name,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+}
+
+/** Age ratings of movies in the USA, from the mildest to the strictest. */
+export async function getCertifications(): Promise<string[]> {
+  const data = await tmdb<{
+    certifications: Record<string, { certification: string; order: number }[]>;
+  }>("/certification/movie/list");
+  return [...(data?.certifications.US ?? [])]
+    .sort((a, b) => a.order - b.order)
+    .map(({ certification }) => certification);
 }
 
 export async function getDetails(

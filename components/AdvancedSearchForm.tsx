@@ -6,13 +6,9 @@ import {
   type AdvancedSearch,
   type Genre,
   MAX_QUERY_LENGTH,
-  MAX_YEAR,
   type MediaType,
-  MIN_YEAR,
 } from "@/lib/media";
-
-const fieldClass =
-  "mt-2 w-full rounded-lg border border-line bg-card px-4 py-2.5 placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-50";
+import { fieldClass, GenreField, RatingField, YearField } from "./FormFields";
 
 function Switch<T extends string>({
   label,
@@ -61,25 +57,6 @@ function TextField({
         type="text"
         maxLength={MAX_QUERY_LENGTH}
         autoComplete="off"
-        className={fieldClass}
-        {...props}
-      />
-    </label>
-  );
-}
-
-function YearField({
-  label,
-  ...props
-}: { label: string } & React.ComponentProps<"input">) {
-  return (
-    <label className="block">
-      {label}
-      <input
-        type="number"
-        min={MIN_YEAR}
-        max={MAX_YEAR}
-        placeholder="Any"
         className={fieldClass}
         {...props}
       />
@@ -163,47 +140,9 @@ export function AdvancedSearchForm({
         <div className="grid gap-5 md:grid-cols-3">
           <YearField label="Year from" name="from" defaultValue={search.from} />
           <YearField label="Year to" name="to" defaultValue={search.to} />
-          <label className="block">
-            Rating
-            <select
-              name="rating"
-              defaultValue={search.rating}
-              className={fieldClass}
-            >
-              <option value="">Any</option>
-              {[9, 8, 7, 6, 5, 4, 3, 2, 1].map((rating) => (
-                <option key={rating} value={rating}>
-                  {rating} and higher
-                </option>
-              ))}
-            </select>
-          </label>
+          <RatingField defaultValue={search.rating} />
         </div>
-        <fieldset>
-          <legend>Genres (a title must have all of the selected ones)</legend>
-          {genres[type].length === 0 && (
-            <p className="mt-2 text-sm text-muted">
-              Could not load genres. The other filters still work.
-            </p>
-          )}
-          <div className="mt-2 flex flex-wrap gap-2">
-            {genres[type].map((genre) => (
-              <label
-                key={genre.id}
-                className="cursor-pointer rounded-lg border border-line bg-card px-3 py-1.5 text-sm text-muted has-checked:border-accent has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
-              >
-                <input
-                  type="checkbox"
-                  name="genre"
-                  value={genre.id}
-                  defaultChecked={search.genres.includes(String(genre.id))}
-                  className="mr-2 accent-accent"
-                />
-                {genre.name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <GenreField genres={genres[type]} selected={search.genres} />
       </fieldset>
 
       <button
