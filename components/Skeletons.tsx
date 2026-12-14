@@ -85,6 +85,22 @@ export function GridSkeleton() {
   );
 }
 
+export function InfoSkeleton() {
+  return (
+    <Loading
+      label="Loading details"
+      className="grid gap-5 sm:grid-cols-[12rem_1fr]"
+    >
+      <Block className="aspect-2/3 w-40 sm:w-full" />
+      <div className="space-y-4">
+        <Block className="h-7 w-32" />
+        <Block className="h-12 w-2/3" />
+        <Block className="h-28" />
+      </div>
+    </Loading>
+  );
+}
+
 export function DetailsSkeleton() {
   return (
     <Loading label="Loading details" className="page-container space-y-5">

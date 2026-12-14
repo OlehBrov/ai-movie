@@ -44,6 +44,16 @@
 }
 
 @layer base {
+  /* Always reserved, so that the page does not shift when a modal window
+     hides the scrollbar. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   button:not(:disabled) {
     cursor: pointer;
   }

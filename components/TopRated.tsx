@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import type { TopMovie } from "@/lib/media";
 import { getTopRated } from "@/lib/tmdb";
 import { RatingBadge, YearBadge } from "./Badges";
+import { InfoButton } from "./InfoButton";
 import { Poster } from "./Poster";
 import { SectionError } from "./SectionError";
 
@@ -24,7 +25,7 @@ export async function TopRated() {
   return (
     <ol className="grid gap-5 lg:grid-cols-2">
       {movies.map((movie, index) => (
-        <li key={movie.id}>
+        <li key={movie.id} className="relative">
           <Link
             href={`/movie/${movie.id}`}
             className="flex h-full gap-4 rounded-xl border border-line bg-card p-3 transition-colors hover:border-accent md:gap-6 md:p-4"
@@ -54,6 +55,7 @@ export async function TopRated() {
               )}
             </div>
           </Link>
+          <InfoButton type="movie" id={movie.id} title={movie.title} />
         </li>
       ))}
     </ol>

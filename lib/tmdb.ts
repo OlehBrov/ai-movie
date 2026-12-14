@@ -34,7 +34,10 @@ type RawCast = {
 type RawDetails = RawMedia & {
   backdrop_path: string | null;
   genres: Genre[];
-  credits: { cast: RawCast[] };
+  credits: { cast: RawCast[]; crew: { name: string; job: string }[] };
+  runtime?: number | null;
+  created_by?: { name: string }[];
+  number_of_seasons?: number | null;
 };
 
 type RawList = {
@@ -437,8 +440,16 @@ export async function getDetails(
     append_to_response: "credits",
   });
   if (!raw) return null;
+  const creators =
+    type === "tv"
+      ? (raw.created_by ?? [])
+      : raw.credits.crew.filter((person) => person.job === "Director");
   return {
     ...toMediaItem(raw, type),
+    creators: creators.map((person) => person.name),
+    // TMDB uses 0 when the runtime is unknown.
+    runtime: raw.runtime || null,
+    seasons: raw.number_of_seasons || null,
     backdropPath: raw.backdrop_path,
     genres: raw.genres.map((genre) => genre.name),
     cast: raw.credits.cast.slice(0, 16).map((actor) => ({

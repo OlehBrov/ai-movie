@@ -1,6 +1,12 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { imageUrl, type MediaType } from "@/lib/media";
+import {
+  creatorsLabel,
+  formatRuntime,
+  formatSeasons,
+  imageUrl,
+  type MediaType,
+} from "@/lib/media";
 import { getDetails } from "@/lib/tmdb";
 import { RatingBadge } from "./Badges";
 import { Poster } from "./Poster";
@@ -17,6 +23,12 @@ export async function MediaDetails({
   const { id } = await params;
   const media = await getDetails(type, id);
   if (!media) notFound();
+
+  const facts = [
+    { label: "Runtime", value: formatRuntime(media.runtime) },
+    { label: "Seasons", value: formatSeasons(media.seasons) },
+    { label: creatorsLabel(media), value: media.creators.join(", ") },
+  ].filter((fact) => fact.value);
 
   return (
     <article className="page-container">
@@ -84,6 +96,12 @@ export async function MediaDetails({
             <h2 className="mb-2 text-muted">TMDB rating</h2>
             <RatingBadge rating={media.rating} />
           </div>
+          {facts.map(({ label, value }) => (
+            <div key={label}>
+              <h2 className="text-muted">{label}</h2>
+              <p className="mt-2 font-semibold">{value}</p>
+            </div>
+          ))}
           {media.genres.length > 0 && (
             <div>
               <h2 className="text-muted">Genres</h2>

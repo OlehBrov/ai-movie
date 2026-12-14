@@ -23,6 +23,12 @@ export type MediaDetails = MediaItem & {
   backdropPath: string | null;
   genres: string[];
   cast: CastMember[];
+  /** Directors of a movie, creators of a TV show. */
+  creators: string[];
+  /** In minutes, only for movies. */
+  runtime: number | null;
+  /** Only for TV shows. */
+  seasons: number | null;
 };
 
 export type Genre = { id: number; name: string };
@@ -72,4 +78,26 @@ export function imageUrl(path: string, size: ImageSize) {
 
 export function formatRating(rating: number | null) {
   return rating === null ? "N/A" : rating.toFixed(1);
+}
+
+/** 148 is "2h 28m". */
+export function formatRuntime(runtime: number | null) {
+  if (!runtime) return null;
+  const hours = Math.floor(runtime / 60);
+  const minutes = runtime % 60;
+  return [hours && `${hours}h`, minutes && `${minutes}m`]
+    .filter(Boolean)
+    .join(" ");
+}
+
+export function formatSeasons(seasons: number | null) {
+  return seasons ? String(seasons) : null;
+}
+
+export function creatorsLabel({
+  type,
+  creators,
+}: Pick<MediaDetails, "type" | "creators">) {
+  if (type === "tv") return "Created by";
+  return creators.length > 1 ? "Directors" : "Director";
 }
